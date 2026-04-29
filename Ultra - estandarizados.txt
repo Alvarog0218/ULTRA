@@ -1,0 +1,93 @@
+Filtros de chats
+
+- Cotizaciones: el bot debe reducir tiempo operativo y pedir datos faltantes.
+- Flujo real: se recibe pedido, se hace diseno, cliente confirma diseno, se manda a produccion externa, llega a manos de Francisco y se entrega.
+
+Productos estandarizados
+
+Tarjetas de presentacion
+- Hay 4 tipos: mate, brillo, reserva UV y troqueladas.
+- Minimo 1000 unidades.
+- Pendiente confirmar precios.
+- Tiempo estimado de diseno: 1 dia habil.
+- Tiempo estimado de produccion tras aprobacion: 4 dias habiles.
+
+Volantes
+- Dos tamanos.
+- Una o doble cara.
+- Normalmente se venden desde 1000 unidades.
+- Ya tiene precios.
+- Tiempo estimado de diseno: 1 dia habil.
+- Tiempo estimado de produccion tras aprobacion: 4 dias habiles.
+
+Botones
+- Dos tamanos.
+- Normalmente se venden desde 1000 unidades.
+- Ya tiene precios.
+- Tiempo estimado de diseno: 1 dia habil.
+- Tiempo estimado de produccion tras aprobacion: 3 dias habiles.
+
+Imanes
+- Vienen en una medida especial.
+- Cantidad minima: 100 unidades.
+- Cantidades estandar: 100, 250, 500 y 1000.
+- Tiempo estimado de diseno: 1 dia habil.
+- Tiempo estimado de produccion tras aprobacion: 5 dias habiles.
+
+Manillas de seguridad
+- Minimo 100 unidades.
+- Cantidades en incrementos de 100.
+- Tiempo estimado de diseno: 1 dia habil.
+- Tiempo estimado de produccion tras aprobacion: 4 dias habiles.
+
+Sellos
+- Hay 3 tipos segun catalogo.
+- Precios estandar.
+- Tiempo estimado de diseno: 1 dia habil.
+- Tiempo estimado de produccion tras aprobacion: 3 dias habiles.
+
+Escarapelas
+- Estilo staff con nombre, sin foto.
+- Dos referencias: tamano carnet y grande.
+- Desde 10 unidades.
+- Incrementos de 1 unidad.
+- Tiempo estimado de diseno: 1 dia habil.
+- Tiempo estimado de produccion tras aprobacion: 5 dias habiles.
+
+Carnets
+- Con foto de empresa.
+- Desde 1 unidad.
+- Tiempo estimado de diseno: 1 dia habil.
+- Tiempo estimado de produccion tras aprobacion: 3 dias habiles.
+
+Aranas
+- Una sola medida.
+- Minimo 1 unidad.
+- Maximo recomendado 5 unidades para cumplir tiempos; cantidades mayores requieren revisar stock del proveedor.
+- Tiempo estimado de diseno: 2 dias habiles.
+- Tiempo estimado de produccion tras aprobacion: 4 dias habiles.
+
+Roll up
+- Una sola medida.
+- Minimo 1 unidad.
+- Maximo recomendado 5 unidades para cumplir tiempos; cantidades mayores requieren revisar stock del proveedor.
+- Tiempo estimado de diseno: 2 dias habiles.
+- Tiempo estimado de produccion tras aprobacion: 4 dias habiles.
+
+Pendones
+- Hay medidas estandar.
+- Precios establecidos.
+- Tiempo estimado de diseno: 2 dias habiles.
+- Tiempo estimado de produccion tras aprobacion: 4 dias habiles.
+
+Pasacalles
+- Se deben estandarizar medidas y precios.
+- Tiempo estimado de diseno: 2 dias habiles.
+- Tiempo estimado de produccion tras aprobacion: 4 dias habiles.
+
+Habladores QR
+- Un solo tamano para QR en restaurantes.
+- Minimo 5 unidades.
+- Cantidades en incrementos de 5.
+- Tiempo estimado de diseno: 2 dias habiles.
+- Tiempo estimado de produccion tras aprobacion: 4 dias habiles.

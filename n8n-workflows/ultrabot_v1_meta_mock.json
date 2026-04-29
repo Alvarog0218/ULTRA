@@ -1,0 +1,87 @@
+{
+  "name": "Ultrabot V1 - Meta Cloud API + Mock",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-whatsapp",
+      "name": "Webhook WhatsApp",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [160, 300],
+      "webhookId": "ultrabot-v1-whatsapp"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const input = $input.item.json;\nconst body = input.body || input;\nconst mode = $env.BOT_MODE || 'mock';\n\nlet phone = body.phone || body.from || '';\nlet text = body.text || body.message || '';\nlet messageId = body.message_id || body.messageId || '';\nlet rawPayload = body;\n\nif (body.entry?.[0]?.changes?.[0]?.value) {\n  const value = body.entry[0].changes[0].value;\n  const message = value.messages?.[0];\n  phone = message?.from || phone;\n  text = message?.text?.body || text;\n  messageId = message?.id || messageId;\n  rawPayload = value;\n}\n\nif (!messageId) {\n  messageId = `mock-${Date.now()}`;\n}\n\nreturn {\n  json: {\n    mode,\n    phone: String(phone),\n    text: String(text).trim(),\n    message_id: String(messageId),\n    is_admin: String(phone) === String($env.FRANCISCO_ADMIN_PHONE || ''),\n    raw_payload: rawPayload\n  }\n};"
+      },
+      "id": "normalize-inbound",
+      "name": "Normalize Inbound",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [380, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.text }}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "id": "has-text",
+      "name": "Has Text?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [600, 300]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const item = $json;\nconst adminPrefix = item.is_admin ? '[ADMIN] ' : '';\nconst response = `${adminPrefix}Mock UltraBot recibió: ${item.text}`;\n\nreturn {\n  json: {\n    ...item,\n    response_text: response,\n    send_mode: $env.WHATSAPP_SEND_MODE || 'mock',\n    meta_url: `https://graph.facebook.com/${$env.META_GRAPH_API_VERSION || 'v23.0'}/${$env.META_PHONE_NUMBER_ID || 'mock-phone-number-id'}/messages`\n  }\n};"
+      },
+      "id": "build-mock-response",
+      "name": "Build Mock Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [820, 280]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, mode: $json.mode, send_mode: $json.send_mode, phone: $json.phone, message_id: $json.message_id, response: $json.response_text } }}",
+        "options": {}
+      },
+      "id": "mock-response",
+      "name": "Mock Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1040, 280]
+    }
+  ],
+  "connections": {
+    "Webhook WhatsApp": {
+      "main": [[{ "node": "Normalize Inbound", "type": "main", "index": 0 }]]
+    },
+    "Normalize Inbound": {
+      "main": [[{ "node": "Has Text?", "type": "main", "index": 0 }]]
+    },
+    "Has Text?": {
+      "main": [[{ "node": "Build Mock Response", "type": "main", "index": 0 }], []]
+    },
+    "Build Mock Response": {
+      "main": [[{ "node": "Mock Response", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

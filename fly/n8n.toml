@@ -1,0 +1,31 @@
+app = 'ultra-n8n'
+primary_region = 'mia'
+
+[build]
+  image = 'n8nio/n8n:latest'
+
+[env]
+  N8N_PORT = '5678'
+  N8N_PROTOCOL = 'https'
+  N8N_HOST = '0.0.0.0'
+  GENERIC_TIMEZONE = 'America/Bogota'
+  WEBHOOK_URL = 'https://ultra-n8n.fly.dev/'
+  META_GRAPH_API_VERSION = 'v23.0'
+  BOT_MODE = 'live'
+  WHATSAPP_SEND_MODE = 'live'
+
+[http_service]
+  internal_port = 5678
+  force_https = true
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[vm]]
+  memory = '1gb'
+  cpu_kind = 'shared'
+  cpus = 1
+
+[mounts]
+  source = 'n8n_data'
+  destination = '/home/node/.n8n'

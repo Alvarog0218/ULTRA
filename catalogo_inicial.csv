@@ -1,0 +1,14 @@
+linea,producto,descripcion,unidad,precio_100,precio_1000,notas,activo
+Tarjeteria,Tarjetas de Presentacion,"4 tipos disponibles: mate, brillo, reserva UV y troqueladas.",Millar,,Pendiente,"Minimo 1000 unidades. Diseno: 1 dia habil. Produccion: 4 dias habiles tras aprobacion.",TRUE
+Publicidad,Volantes,"Dos tamanos, una o doble cara.",Millar,,Consultar,"Minimo 1000 unidades. Diseno: 1 dia habil. Produccion: 4 dias habiles tras aprobacion.",TRUE
+Merchandising,Botones,"Dos tamanos disponibles.",Millar,,Consultar,"Minimo 1000 unidades. Diseno: 1 dia habil. Produccion: 3 dias habiles tras aprobacion.",TRUE
+Publicidad,Imanes,"Medida especial estandar.",Unidades,Consultar,Consultar,"Cantidades validas: 100, 250, 500, 1000. Diseno: 1 dia habil. Produccion: 5 dias habiles.",TRUE
+Eventos,Manillas de Seguridad,"Manillas para eventos o control.",Unidades,Consultar,,"Minimo 100 unidades. Incrementos de 100 en 100. Diseno: 1 dia habil. Produccion: 4 dias habiles.",TRUE
+Oficina,Sellos,"3 tipos segun catalogo. Precios estandar.",Unidad,,,"Diseno: 1 dia habil. Produccion: 3 dias habiles tras aprobacion.",TRUE
+Eventos,Escarapelas,"Estilo staff con nombre, sin foto. Tamano carnet o grande.",Unidades,,,"Minimo 10 unidades. Incremento de 1 en 1. Diseno: 1 dia habil. Produccion: 5 dias habiles.",TRUE
+Identificacion,Carnets,"Con foto de empresa.",Unidad,,,"Desde 1 unidad. Diseno: 1 dia habil. Produccion: 3 dias habiles tras aprobacion.",TRUE
+Gran Formato,Aranas,"Estructura mas pendon. Una sola medida.",Unidad,,,"Minimo 1. Maximo recomendado 5 para cumplir tiempos; cantidades mayores requieren revisar stock del proveedor. Diseno: 2 dias habiles. Produccion: 4 dias habiles.",TRUE
+Gran Formato,Roll Up,"Estructura mas pendon enrollable. Una sola medida.",Unidad,,,"Minimo 1. Maximo recomendado 5 para cumplir tiempos; cantidades mayores requieren revisar stock del proveedor. Diseno: 2 dias habiles. Produccion: 4 dias habiles.",TRUE
+Gran Formato,Pendones,"Medidas estandar con precios establecidos.",Unidad,,,"Diseno: 2 dias habiles. Produccion: 4 dias habiles tras aprobacion.",TRUE
+Gran Formato,Pasacalles,"Medidas y precios por estandarizar.",Unidad,,,"Diseno: 2 dias habiles. Produccion: 4 dias habiles tras aprobacion.",TRUE
+Restaurantes,Habladores QR,"Tamano unico para mesas.",Unidades,,,"Minimo 5 unidades. Incrementos de 5 en 5. Diseno: 2 dias habiles. Produccion: 4 dias habiles.",TRUE

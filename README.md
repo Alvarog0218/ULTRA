@@ -1,122 +1,285 @@
 # ULTRA V1
 
-Bot de WhatsApp para Ultra Diseño y Publicidad.
+Bot de WhatsApp para Ultra Diseno y Publicidad.
 
-## Objetivo
+La V1 usa Meta Cloud API como canal oficial, n8n como orquestador, Gemini Flash como IA, Google Sheets como fuente de verdad del negocio y Postgres solo para logs tecnicos, eventos, errores e idempotencia.
 
-La V1 atiende clientes por WhatsApp, recopila datos para cotizar, consulta estados de pedidos, registra conversaciones y escala a Francisco cuando el bot no puede resolver.
+Evolution API y Redis no forman parte de la V1. Los artefactos anteriores estan en `_archive/`.
 
-## Arquitectura V1
+## Requisitos
 
-| Capa | Tecnología | Uso |
-|---|---|---|
-| WhatsApp | Meta Cloud API | Canal oficial del bot |
-| Orquestación | n8n | Webhooks, reglas, Sheets, Gemini y envío |
-| IA | Gemini Flash | Respuestas del asistente |
-| Datos de negocio | Google Sheets | Fuente de verdad V1 |
-| Persistencia técnica | PostgreSQL | Eventos, mensajes, errores e idempotencia |
-| Modo local | Mock | Pruebas sin número real de WhatsApp |
+- Docker Desktop instalado y corriendo.
+- PowerShell desde la raiz del proyecto `ULTRA`.
+- Puerto `5678` libre para n8n.
+- Puerto `5432` libre para Postgres.
 
-Evolution API y Redis no forman parte de la V1. Los artefactos anteriores están en `_archive/`.
+## 1. Crear El `.env`
 
-## Fuente De Verdad
-
-Google Sheets sigue siendo la fuente de verdad de negocio para:
-
-- `Clientes`
-- `Pedidos`
-- `Catalogo`
-- `ChatLogs`
-
-Postgres no almacena clientes, pedidos ni catálogo en V1. Solo guarda datos técnicos:
-
-- eventos entrantes;
-- mensajes procesados;
-- mensajes enviados/recibidos;
-- errores.
-
-## Variables
-
-Copia `.env.example` a `.env` y completa valores locales:
+Desde la raiz del proyecto:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Variables principales:
+Edita `.env` y deja valores minimos para desarrollo local:
 
-- `BOT_MODE=mock` para pruebas sin WhatsApp real.
-- `WHATSAPP_SEND_MODE=mock` para no enviar mensajes reales.
-- `FRANCISCO_ADMIN_PHONE` para activar modo admin desde el teléfono personal de Francisco.
-- `META_*` para Meta Cloud API cuando el número de Ultra esté disponible.
-- `GOOGLE_*` para Google Sheets.
-- `POSTGRES_*` para persistencia técnica.
+```env
+META_APP_ID=
+META_APP_SECRET=
+META_VERIFY_TOKEN=
+META_ACCESS_TOKEN=
+META_WABA_ID=
+META_PHONE_NUMBER_ID=
+META_GRAPH_API_VERSION=v23.0
 
-No commitear `.env`, service accounts ni tokens.
+GEMINI_API_KEY=
 
-## Desarrollo Local
+GOOGLE_SHEETS_ID=
+GOOGLE_SERVICE_ACCOUNT_EMAIL=
+GOOGLE_PRIVATE_KEY=
+
+POSTGRES_HOST=postgres
+POSTGRES_PORT=5432
+POSTGRES_DB=ultra_bot
+POSTGRES_USER=ultra_bot
+POSTGRES_PASSWORD=ultra_local_password_change_me
+
+FRANCISCO_ADMIN_PHONE=
+
+BOT_MODE=mock
+WHATSAPP_SEND_MODE=mock
+
+N8N_BASIC_AUTH_USER=admin
+N8N_BASIC_AUTH_PASSWORD=change_me_local
+N8N_ENCRYPTION_KEY=change_me_32_chars_minimum_local_key
+```
+
+Reglas:
+
+- No commitear `.env`.
+- Para modo mock no necesitas `META_*`.
+- Para probar solo el webhook mock tampoco necesitas `GEMINI_API_KEY` ni Google Sheets.
+- Para el flujo completo con IA y Sheets, completa `GEMINI_API_KEY` y credenciales de Google.
+
+## 2. Levantar Docker
+
+Valida primero la configuracion:
+
+```powershell
+docker compose config --quiet
+```
+
+Levanta servicios:
 
 ```powershell
 docker compose up -d
+```
+
+Verifica contenedores:
+
+```powershell
 docker compose ps
 ```
 
-Servicios:
+Servicios esperados:
 
-- n8n: `http://localhost:5678`
-- Postgres: `localhost:5432`
+- `ultra_n8n` en `http://localhost:5678`
+- `ultra_postgres` en `localhost:5432`
 
-La migración técnica se carga desde `database/migrations/` cuando el volumen de Postgres se crea por primera vez.
+Para ver logs:
 
-## Workflow n8n
+```powershell
+docker compose logs -f n8n
+docker compose logs -f postgres
+```
 
-Workflow V1 base:
+## 3. Aplicar La Migracion De Postgres
 
-- `n8n-workflows/ultrabot_v1_meta_mock.json`
+La migracion oficial esta en:
 
-El flujo esperado:
+```text
+database/migrations/001_ultra_bot_core.sql
+```
 
-1. Recibe webhook de Meta o payload mock.
-2. Normaliza teléfono, texto y `message_id`.
-3. Valida idempotencia en Postgres.
-4. Registra evento y mensaje entrante.
-5. Lee contexto de Google Sheets.
-6. Construye prompt para Gemini.
-7. Genera respuesta.
-8. Guarda logs técnicos en Postgres y chat de negocio en Sheets.
-9. En mock retorna la respuesta.
-10. En live envía por Meta Cloud API.
+Si es la primera vez que levantas Postgres con un volumen nuevo, Docker la aplica automaticamente porque `database/migrations/` esta montado en `/docker-entrypoint-initdb.d`.
 
-## Modo Mock
+Para verificar que las tablas existen:
 
-Mientras no esté conectado el número real de Ultra:
+```powershell
+docker exec -it ultra_postgres psql -U ultra_bot -d ultra_bot -c "\dt"
+```
+
+Debes ver estas tablas:
+
+- `bot_events`
+- `processed_messages`
+- `bot_messages`
+- `bot_errors`
+
+Si el volumen de Postgres ya existia antes y la migracion no corrio, aplicala manualmente:
+
+```powershell
+Get-Content database/migrations/001_ultra_bot_core.sql | docker exec -i ultra_postgres psql -U ultra_bot -d ultra_bot
+```
+
+Si cambiaste `POSTGRES_USER` o `POSTGRES_DB` en `.env`, reemplaza `ultra_bot` en los comandos.
+
+## 4. Entrar A n8n
+
+Abre:
+
+```text
+http://localhost:5678
+```
+
+Credenciales si usaste el `.env` minimo:
+
+```text
+Usuario: admin
+Password: change_me_local
+```
+
+Si es el primer arranque, n8n puede pedir crear usuario interno. Crealo y guarda las credenciales localmente.
+
+## 5. Importar `ultrabot_v1_meta_mock.json`
+
+Archivo a importar:
+
+```text
+n8n-workflows/ultrabot_v1_meta_mock.json
+```
+
+Pasos en n8n:
+
+1. Entra a `http://localhost:5678`.
+2. Ve a `Workflows`.
+3. Selecciona `Import from File`.
+4. Elige `n8n-workflows/ultrabot_v1_meta_mock.json`.
+5. Guarda el workflow.
+6. Activalo si quieres probar el webhook en modo activo.
+
+El workflow importado debe llamarse:
+
+```text
+Ultrabot V1 - Meta Cloud API + Mock
+```
+
+## 6. Probar El Modo Mock
+
+Asegurate de tener en `.env`:
 
 ```env
 BOT_MODE=mock
 WHATSAPP_SEND_MODE=mock
 ```
 
-Esto permite probar el webhook y la lógica del bot sin enviar mensajes reales.
+Reinicia n8n si cambiaste `.env`:
 
-## Producción
+```powershell
+docker compose restart n8n
+```
 
-La producción recomendada para V1:
+Con el workflow activo, prueba el webhook:
 
-- n8n en Fly.io o servicio equivalente.
-- Postgres gestionado para logs técnicos.
-- Secret manager del proveedor para `META_*`, `GEMINI_API_KEY`, `GOOGLE_*` y `N8N_ENCRYPTION_KEY`.
-- Webhook público configurado en Meta Developers.
+```powershell
+$body = @{
+  phone = "573001112233"
+  text = "Hola, quiero cotizar 1000 tarjetas de presentacion"
+  message_id = "mock-001"
+} | ConvertTo-Json
 
-Ver `docs/V1_ARCHITECTURE.md` y `fly/README.md`.
+Invoke-RestMethod `
+  -Method Post `
+  -Uri "http://localhost:5678/webhook/whatsapp" `
+  -ContentType "application/json" `
+  -Body $body
+```
+
+Respuesta esperada:
+
+```json
+{
+  "ok": true,
+  "mode": "mock",
+  "send_mode": "mock",
+  "phone": "573001112233",
+  "message_id": "mock-001",
+  "response": "Mock UltraBot recibio: Hola, quiero cotizar 1000 tarjetas de presentacion"
+}
+```
+
+Prueba modo admin usando el telefono configurado en `FRANCISCO_ADMIN_PHONE`:
+
+```powershell
+$body = @{
+  phone = $env:FRANCISCO_ADMIN_PHONE
+  text = "estado del bot"
+  message_id = "mock-admin-001"
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+  -Method Post `
+  -Uri "http://localhost:5678/webhook/whatsapp" `
+  -ContentType "application/json" `
+  -Body $body
+```
+
+Si `FRANCISCO_ADMIN_PHONE` coincide, la respuesta debe empezar con:
+
+```text
+[ADMIN]
+```
+
+## Comandos Utiles
+
+Detener servicios sin borrar datos:
+
+```powershell
+docker compose stop
+```
+
+Reiniciar servicios:
+
+```powershell
+docker compose restart
+```
+
+Borrar contenedores y volumenes locales:
+
+```powershell
+docker compose down -v
+```
+
+Usa `down -v` solo si quieres recrear Postgres desde cero y volver a aplicar migraciones automaticamente.
+
+## Estructura Oficial V1
+
+```text
+ULTRA/
+  docker-compose.yml
+  .env.example
+  README.md
+  database/
+    migrations/
+      001_ultra_bot_core.sql
+  n8n-workflows/
+    ultrabot_v1_meta_mock.json
+  docs/
+    V1_ARCHITECTURE.md
+    SECURITY_NOTES.md
+  _archive/
+    README.md
+```
 
 ## Seguridad
 
 Ver `docs/SECURITY_NOTES.md`.
 
-Antes de producción:
+Antes de produccion:
 
-- rotar secretos anteriores;
-- crear tokens nuevos de Meta;
-- usar service account nueva o rotada para Google;
-- configurar `N8N_ENCRYPTION_KEY`;
-- proteger n8n con usuario y contraseña fuertes.
+- rota secretos anteriores;
+- crea tokens nuevos de Meta;
+- usa service account nueva o rotada para Google;
+- configura `N8N_ENCRYPTION_KEY` fuerte;
+- cambia `N8N_BASIC_AUTH_PASSWORD`;
+- no subas `.env`, service accounts ni llaves privadas.

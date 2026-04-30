@@ -166,7 +166,7 @@ Ultrabot V1 - Meta Cloud API + Mock
 
 ## 6. Probar El Modo Mock
 
-Asegurate de tener en `.env`:
+Asegúrate de tener en `.env`:
 
 ```env
 BOT_MODE=mock
@@ -179,56 +179,40 @@ Reinicia n8n si cambiaste `.env`:
 docker compose restart n8n
 ```
 
-Con el workflow activo, prueba el webhook:
+## VALIDACIÓN MOCK END-TO-END
+
+Una vez importado el workflow en n8n y **activado**, puedes correr las pruebas automáticas.
+También asegúrate de crear la credencial de Postgres en n8n (Host: `postgres`, Port: `5432`, Database: `ultra_bot`, User: `ultra_bot`, Password: `ultra_local_password_change_me`).
+
+Ejecuta el script de prueba end-to-end:
 
 ```powershell
-$body = @{
-  phone = "573001112233"
-  text = "Hola, quiero cotizar 1000 tarjetas de presentacion"
-  message_id = "mock-001"
-} | ConvertTo-Json
-
-Invoke-RestMethod `
-  -Method Post `
-  -Uri "http://localhost:5678/webhook/whatsapp" `
-  -ContentType "application/json" `
-  -Body $body
+node scripts/test-webhook.js
 ```
 
-Respuesta esperada:
-
-```json
-{
-  "ok": true,
-  "mode": "mock",
-  "send_mode": "mock",
-  "phone": "573001112233",
-  "message_id": "mock-001",
-  "response": "Mock UltraBot recibio: Hola, quiero cotizar 1000 tarjetas de presentacion"
-}
-```
-
-Prueba modo admin usando el telefono configurado en `FRANCISCO_ADMIN_PHONE`:
-
-```powershell
-$body = @{
-  phone = $env:FRANCISCO_ADMIN_PHONE
-  text = "estado del bot"
-  message_id = "mock-admin-001"
-} | ConvertTo-Json
-
-Invoke-RestMethod `
-  -Method Post `
-  -Uri "http://localhost:5678/webhook/whatsapp" `
-  -ContentType "application/json" `
-  -Body $body
-```
-
-Si `FRANCISCO_ADMIN_PHONE` coincide, la respuesta debe empezar con:
+O si prefieres enviar peticiones manuales con extensiones como REST Client en VSCode:
 
 ```text
-[ADMIN]
+scripts/test-webhook.http
 ```
+
+El script simulará:
+1. Cliente nuevo pidiendo productos (se guardará evento en Postgres y generará mock IA).
+2. Cliente preguntando estado (validará normalización y respuesta mock).
+3. Administrador (detectará el número y activará modo admin).
+
+Para ver los datos guardados en Postgres:
+
+```powershell
+docker exec -it ultra_postgres psql -U ultra_bot -d ultra_bot -c "SELECT * FROM bot_events;"
+docker exec -it ultra_postgres psql -U ultra_bot -d ultra_bot -c "SELECT * FROM bot_messages;"
+```
+
+### Errores Comunes
+
+- **404 Not Found**: El workflow no está importado o no está **activado**. Un workflow desactivado solo funciona en `/webhook-test` (con la UI abierta).
+- **Error de Postgres (Credentials)**: Olvidaste crear o asignar la credencial `mock_postgres_id` en los nodos de n8n.
+- **Mock Gemini**: Si no configuras `GEMINI_API_KEY`, no es un error, el sistema usará el fallback mock automático para no bloquear las pruebas.
 
 ## Comandos Utiles
 

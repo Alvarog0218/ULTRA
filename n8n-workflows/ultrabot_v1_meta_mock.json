@@ -4,7 +4,7 @@
     {
       "parameters": {
         "httpMethod": "POST",
-        "path": "whatsapp",
+        "path": "ultra/meta",
         "responseMode": "lastNode",
         "options": {}
       },
@@ -18,7 +18,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const input = $input.item.json;\nconst body = input.body || input;\nconst mode = $env.BOT_MODE || 'mock';\n\nlet phone = body.phone || body.from || '';\nlet text = body.text || body.message || '';\nlet messageId = body.message_id || body.messageId || '';\nlet rawPayload = body;\n\nif (body.entry?.[0]?.changes?.[0]?.value) {\n  const value = body.entry[0].changes[0].value;\n  const message = value.messages?.[0];\n  phone = message?.from || phone;\n  text = message?.text?.body || text;\n  messageId = message?.id || messageId;\n  rawPayload = value;\n}\n\nif (!messageId) {\n  messageId = `mock-${Date.now()}`;\n}\n\nreturn {\n  json: {\n    mode,\n    phone: String(phone),\n    text: String(text).trim(),\n    message_id: String(messageId),\n    is_admin: String(phone) === String($env.FRANCISCO_ADMIN_PHONE || ''),\n    raw_payload: rawPayload\n  }\n};"
+        "jsCode": "const input = $input.item.json;\nconst body = input.body || input;\nconst mode = 'mock';\nconst ADMIN_PHONE = '573009999999';\n\nlet phone = body.phone || body.from || '';\nlet text = body.text || body.message || '';\nlet messageId = body.message_id || body.messageId || '';\nlet rawPayload = body;\n\nif (body.entry?.[0]?.changes?.[0]?.value) {\n  const value = body.entry[0].changes[0].value;\n  const message = value.messages?.[0];\n  phone = message?.from || phone;\n  text = message?.text?.body || text;\n  messageId = message?.id || messageId;\n  rawPayload = value;\n}\n\nif (!messageId) {\n  messageId = `mock-${Date.now()}`;\n}\n\nreturn {\n  json: {\n    mode,\n    phone: String(phone),\n    text: String(text).trim(),\n    message_id: String(messageId),\n    is_admin: String(phone) === ADMIN_PHONE,\n    raw_payload: rawPayload\n  }\n};"
       },
       "id": "normalize-inbound",
       "name": "Normalize Inbound",
@@ -28,10 +28,29 @@
     },
     {
       "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO processed_messages (message_id, phone) VALUES ('{{ $json.message_id }}', '{{ $json.phone }}') ON CONFLICT (message_id) DO NOTHING;\nINSERT INTO bot_events (event_type, message_id, phone, payload) VALUES ('inbound_message', '{{ $json.message_id }}', '{{ $json.phone }}', '{{ JSON.stringify($json.raw_payload) }}'::jsonb) RETURNING *;"
+      },
+      "id": "postgres-save-event",
+      "name": "Guardar Evento Postgres",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.1,
+      "position": [600, 300],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "mock_postgres_id",
+          "name": "Postgres local"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
         "conditions": {
           "string": [
             {
-              "value1": "={{ $json.text }}",
+              "value1": "={{ $('Normalize Inbound').first().json.text }}",
               "operation": "isNotEmpty"
             }
           ]
@@ -41,30 +60,60 @@
       "name": "Has Text?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
-      "position": [600, 300]
+      "position": [820, 300]
     },
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const item = $json;\nconst adminPrefix = item.is_admin ? '[ADMIN] ' : '';\nconst response = `${adminPrefix}Mock UltraBot recibió: ${item.text}`;\n\nreturn {\n  json: {\n    ...item,\n    response_text: response,\n    send_mode: $env.WHATSAPP_SEND_MODE || 'mock',\n    meta_url: `https://graph.facebook.com/${$env.META_GRAPH_API_VERSION || 'v23.0'}/${$env.META_PHONE_NUMBER_ID || 'mock-phone-number-id'}/messages`\n  }\n};"
+        "jsCode": "const item = $('Normalize Inbound').first().json;\n\n// Respuesta MOCK de IA controlada\nconst ia_response = {\n  actor: item.is_admin ? 'admin' : 'cliente',\n  intent: 'cotizacion',\n  confidence: 0.9,\n  requires_human: false,\n  customer_message: item.is_admin ? 'Resumen generado (Mock)' : 'Claro, te ayudo con la cotizacion (Mock).',\n  detected_items: [\n    { product: 'tarjetas de presentacion', category: 'papeleria_corporativa', quantity: 100, missing_fields: [] }\n  ],\n  sheet_actions: [{ type: 'create_request', status: 'recopilando_informacion' }],\n  admin_summary: item.is_admin ? 'Hoy tienes 5 pedidos.' : null\n};\n\nreturn {\n  json: {\n    ...item,\n    ia_response\n  }\n};"
+      },
+      "id": "gemini-mock",
+      "name": "Mock IA Gemini",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [1040, 280]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const item = $json;\nconst adminPrefix = item.is_admin ? '[ADMIN] ' : '';\nconst msg = item.ia_response?.customer_message || item.text;\nconst response = `${adminPrefix}Mock UltraBot responde: ${msg}`;\n\nreturn {\n  json: {\n    ...item,\n    response_text: response,\n    send_mode: 'mock'\n  }\n};"
       },
       "id": "build-mock-response",
       "name": "Build Mock Response",
       "type": "n8n-nodes-base.code",
       "typeVersion": 1,
-      "position": [820, 280]
+      "position": [1260, 280]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO bot_messages (message_id, direction, phone, body, intent, status, raw_payload) VALUES ('{{ $json.message_id }}', 'outbound', '{{ $json.phone }}', '{{ $json.response_text }}', '{{ $json.ia_response.intent }}', 'mocked', '{{ JSON.stringify($json.ia_response) }}'::jsonb) RETURNING *;"
+      },
+      "id": "postgres-save-outbound",
+      "name": "Guardar Outbound Postgres",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.1,
+      "position": [1480, 280],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "mock_postgres_id",
+          "name": "Postgres local"
+        }
+      },
+      "continueOnFail": true
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { ok: true, mode: $json.mode, send_mode: $json.send_mode, phone: $json.phone, message_id: $json.message_id, response: $json.response_text } }}",
+        "responseBody": "={{ { ok: true, mode: $('Build Mock Response').first().json.mode, send_mode: $('Build Mock Response').first().json.send_mode, phone: $('Build Mock Response').first().json.phone, message_id: $('Build Mock Response').first().json.message_id, response: $('Build Mock Response').first().json.response_text, ia: $('Build Mock Response').first().json.ia_response } }}",
         "options": {}
       },
       "id": "mock-response",
       "name": "Mock Response",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
-      "position": [1040, 280]
+      "position": [1700, 280]
     }
   ],
   "connections": {
@@ -72,12 +121,21 @@
       "main": [[{ "node": "Normalize Inbound", "type": "main", "index": 0 }]]
     },
     "Normalize Inbound": {
+      "main": [[{ "node": "Guardar Evento Postgres", "type": "main", "index": 0 }]]
+    },
+    "Guardar Evento Postgres": {
       "main": [[{ "node": "Has Text?", "type": "main", "index": 0 }]]
     },
     "Has Text?": {
-      "main": [[{ "node": "Build Mock Response", "type": "main", "index": 0 }], []]
+      "main": [[{ "node": "Mock IA Gemini", "type": "main", "index": 0 }], []]
+    },
+    "Mock IA Gemini": {
+      "main": [[{ "node": "Build Mock Response", "type": "main", "index": 0 }]]
     },
     "Build Mock Response": {
+      "main": [[{ "node": "Guardar Outbound Postgres", "type": "main", "index": 0 }]]
+    },
+    "Guardar Outbound Postgres": {
       "main": [[{ "node": "Mock Response", "type": "main", "index": 0 }]]
     }
   },

@@ -1,0 +1,135 @@
+@webhookUrl = {{$dotenv N8N_WEBHOOK_URL}}
+# If no env var is set, fallback:
+# @webhookUrl = http://localhost:5678/webhook/ultra/meta
+
+### Caso 1: Cliente nuevo pide productos
+POST {{webhookUrl}}
+Content-Type: application/json
+
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "1234567890",
+      "changes": [
+        {
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": {
+              "display_phone_number": "1234567890",
+              "phone_number_id": "1234567890"
+            },
+            "contacts": [
+              {
+                "profile": {
+                  "name": "Cliente Mock"
+                },
+                "wa_id": "573001234567"
+              }
+            ],
+            "messages": [
+              {
+                "from": "573001234567",
+                "id": "wamid.HBgLNTczMDAxMjM0NTY3FQIAERgSMUU1MUMyQkUyRTYyQTIxQ0MzAA==",
+                "timestamp": "1714400000",
+                "text": {
+                  "body": "Hola, necesito 100 tarjetas de presentación y un pendón"
+                },
+                "type": "text"
+              }
+            ]
+          },
+          "field": "messages"
+        }
+      ]
+    }
+  ]
+}
+
+### Caso 2: Cliente pregunta estado
+POST {{webhookUrl}}
+Content-Type: application/json
+
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "1234567890",
+      "changes": [
+        {
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": {
+              "display_phone_number": "1234567890",
+              "phone_number_id": "1234567890"
+            },
+            "contacts": [
+              {
+                "profile": {
+                  "name": "Cliente Mock"
+                },
+                "wa_id": "573001234567"
+              }
+            ],
+            "messages": [
+              {
+                "from": "573001234567",
+                "id": "wamid.HBgLNTczMDAxMjM0NTY3FQIAERgSMUU1MUMyQkUyRTYyQTIxQ0Q0AA==",
+                "timestamp": "1714400010",
+                "text": {
+                  "body": "Hola, cómo va mi pedido"
+                },
+                "type": "text"
+              }
+            ]
+          },
+          "field": "messages"
+        }
+      ]
+    }
+  ]
+}
+
+### Caso 3: Francisco Admin
+POST {{webhookUrl}}
+Content-Type: application/json
+
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "1234567890",
+      "changes": [
+        {
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": {
+              "display_phone_number": "1234567890",
+              "phone_number_id": "1234567890"
+            },
+            "contacts": [
+              {
+                "profile": {
+                  "name": "Francisco Admin"
+                },
+                "wa_id": "573009999999" 
+              }
+            ],
+            "messages": [
+              {
+                "from": "573009999999",
+                "id": "wamid.HBgLNTczMDA5OTk5OTk5FQIAERgSMUU1MUMyQkUyRTYyQTIxQ0U1AA==",
+                "timestamp": "1714400020",
+                "text": {
+                  "body": "Resúmeme los pedidos de hoy"
+                },
+                "type": "text"
+              }
+            ]
+          },
+          "field": "messages"
+        }
+      ]
+    }
+  ]
+}

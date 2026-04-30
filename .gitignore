@@ -5,7 +5,9 @@
 
 node_modules/
 .n8n/
-data/
+data/*
+!data/
+!data/catalogo_inicial.csv
 volumes/
 credentials/
 secrets/

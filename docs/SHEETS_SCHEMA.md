@@ -1,116 +1,26 @@
-# Esquema de Google Sheets - ULTRA V1
+# Esquema de Google Sheets - ULTRA Fase 2
 
-Este documento define la estructura obligatoria del Google Sheet usado como fuente de verdad del negocio en V1.
+Este documento define la estructura del Google Sheet usado como fuente de verdad del negocio. La arquitectura no cambia: n8n consulta Google Sheets, Gemini recibe solo datos publicos de cotizacion y Postgres queda para logs tecnicos.
 
 ## Reglas Generales
 
 - La fila 1 de cada hoja debe contener los headers.
 - Headers sin tildes.
 - No combinar celdas.
-- No borrar filas historicas.
+- No borrar filas historicas de `Pedidos`, `Clientes` ni `ChatLogs`.
 - Usar valores booleanos como `si` / `no`.
 - Usar texto sin tildes en categorias, estados, booleanos y valores controlados.
-- Los mensajes al cliente pueden usar tildes, pero los datos estructurados deben mantenerse normalizados.
-- Si un cliente pide varios productos en una sola conversacion, se generan varios items o solicitudes segun la logica del workflow.
+- No inventar precios: si falta costo, margen o precio final, el producto debe escalar a Francisco.
+- Las hojas calculadas deben protegerse para evitar edicion manual accidental.
+- Gemini nunca debe recibir costos internos, margenes, formulas ni proveedores.
 
 ## Hojas Requeridas
 
-### 1. Clientes
+### 1. Catalogo
 
-Almacena informacion basica y de contacto del cliente.
-
-Headers:
-
-```text
-id_cliente
-telefono
-nombre
-empresa
-email
-fecha_registro
-tipo_cliente
-observaciones
-activo
-```
-
-### 2. Solicitudes
-
-Representa una interaccion de cotizacion o compra.
+Catalogo maestro de productos y variantes. Mantiene datos comerciales, tiempos, preguntas y banderas de cotizacion.
 
 Headers:
-
-```text
-id_solicitud
-id_cliente
-telefono
-fecha_inicio
-estado
-intencion
-resumen
-observaciones
-```
-
-Estados sugeridos:
-
-- `recopilando_informacion`
-- `pendiente_francisco`
-- `cotizacion_preliminar`
-- `confirmado`
-- `cancelado`
-
-### 3. ItemsSolicitud
-
-Desglose de productos solicitados dentro de una solicitud.
-
-Headers:
-
-```text
-id_item
-id_solicitud
-id_producto
-categoria
-producto
-variante
-cantidad
-datos_faltantes
-especificaciones
-requiere_francisco
-estado
-```
-
-### 4. Pedidos
-
-Una solicitud confirmada se convierte en pedido.
-
-Headers:
-
-```text
-id_pedido
-id_solicitud
-id_cliente
-telefono
-fecha_aprobacion
-total_calculado
-anticipo_pagado
-estado_produccion
-fecha_entrega_estimada
-observaciones
-```
-
-Estados sugeridos:
-
-- `en_diseno`
-- `pendiente_aprobacion`
-- `en_produccion`
-- `listo_entrega`
-- `entregado`
-- `cancelado`
-
-### 5. Catalogo
-
-Catalogo real de productos estandarizados de Ultra. Esta hoja es el insumo principal para que Gemini clasifique productos, pida datos faltantes y decida si puede cotizar o debe escalar a Francisco.
-
-Headers obligatorios, en este orden:
 
 ```text
 id_producto
@@ -139,16 +49,186 @@ observaciones
 activo
 ```
 
-Reglas para `Catalogo`:
+Reglas:
 
-- `tiene_precio` debe ser `si` solo si Ultra ya tiene precios definidos para ese producto o variante.
-- Si `tiene_precio=no`, entonces `cotizable_por_bot=no` y `requiere_francisco=si`.
-- Si `requiere_francisco=si`, el bot solo recopila datos faltantes y escala.
-- No inventar precios. Si no hay precio cargado, dejar `precio_base` y `precio_unitario` vacios.
+- `id_producto` debe ser unico y estable.
+- `tiene_precio=si` solo cuando existe precio suficiente para cotizar.
+- `tiene_precio=no` o `tiene_precio=pendiente` obliga `cotizable_por_bot=no` y `requiere_francisco=si`.
 - `tiempo_total_estimado_dias_habiles` debe ser la suma de diseno y produccion.
-- `preguntas_necesarias` debe indicar los datos que el bot debe pedir antes de cotizar o escalar.
 
-### 6. ChatLogs
+### 2. Insumos
+
+Hoja editable por Francisco. Contiene costos internos de materiales, proveedores o servicios base.
+
+Headers:
+
+```text
+id_insumo
+nombre_insumo
+unidad
+costo_unitario
+proveedor
+fecha_actualizacion
+observaciones
+activo
+```
+
+Reglas:
+
+- Francisco puede editar `costo_unitario`, `proveedor`, `fecha_actualizacion`, `observaciones` y `activo`.
+- Esta hoja no debe enviarse a Gemini.
+
+### 3. ReglasPrecio
+
+Hoja editable por Francisco. Define como calcular precio final por producto.
+
+Headers:
+
+```text
+id_producto
+id_insumo_principal
+costo_proveedor
+costo_diseno
+costo_mano_obra
+porcentaje_desperdicio
+margen_utilidad
+redondeo
+precio_minimo
+formula_tipo
+activo
+```
+
+Reglas:
+
+- `id_producto` debe existir en `Catalogo`.
+- `id_insumo_principal` debe existir en `Insumos` cuando aplique.
+- `margen_utilidad` y `porcentaje_desperdicio` son datos internos.
+- Esta hoja no debe enviarse a Gemini.
+
+### 4. PreciosCalculados
+
+Hoja calculada con formulas. Combina `Catalogo`, `Insumos` y `ReglasPrecio` para calcular precios finales.
+
+Headers sugeridos:
+
+```text
+id_producto
+categoria
+producto
+variante
+costo_total
+margen_utilidad
+precio_calculado
+precio_final
+formula_tipo
+estado_calculo
+observaciones
+activo
+```
+
+Reglas:
+
+- No editar manualmente.
+- Proteger toda la hoja salvo que se este corrigiendo una formula.
+- Si faltan costos o reglas, `estado_calculo` debe indicar pendiente y el producto no debe pasar como cotizable.
+
+### 5. Catalogo_Publico
+
+Hoja publica para n8n y Gemini. Debe ocultar costos internos, proveedores y margenes.
+
+Headers:
+
+```text
+id_producto
+categoria
+producto
+variante
+descripcion
+medida_base
+cantidad_minima
+cantidad_maxima_recomendada
+precio_final
+tiempo_total_estimado_dias_habiles
+cotizable_por_bot
+requiere_francisco
+preguntas_necesarias
+observaciones
+activo
+```
+
+Reglas:
+
+- n8n debe leer esta hoja para construir el contexto de Gemini.
+- Gemini solo debe ver productos activos.
+- Si `precio_final` esta vacio, `cotizable_por_bot` debe ser `no`.
+- Si `requiere_francisco=si`, el bot no calcula ni confirma precio automaticamente.
+
+### 6. Estados
+
+Catalogo de estados permitidos para solicitudes y pedidos.
+
+Headers:
+
+```text
+tipo
+estado
+descripcion
+activo
+```
+
+Estados sugeridos para pedidos:
+
+- `recopilando_informacion`
+- `pendiente_francisco`
+- `cotizacion_preliminar`
+- `confirmado`
+- `en_diseno`
+- `pendiente_aprobacion`
+- `en_produccion`
+- `listo_entrega`
+- `entregado`
+- `cancelado`
+
+### 7. Pedidos
+
+Solicitudes y pedidos comerciales visibles para operacion.
+
+Headers:
+
+```text
+id_pedido
+id_cliente
+telefono
+fecha_inicio
+fecha_aprobacion
+estado
+intencion
+resumen
+total_calculado
+anticipo_pagado
+fecha_entrega_estimada
+observaciones
+```
+
+### 8. Clientes
+
+Informacion basica y de contacto del cliente.
+
+Headers:
+
+```text
+id_cliente
+telefono
+nombre
+empresa
+email
+fecha_registro
+tipo_cliente
+observaciones
+activo
+```
+
+### 9. ChatLogs
 
 Backup simple de mensajes procesados, complementario a Postgres.
 
@@ -163,7 +243,7 @@ intent_detectado
 timestamp
 ```
 
-### 7. Configuracion
+### 10. Configuracion
 
 Variables de control leidas por n8n.
 
@@ -174,3 +254,15 @@ clave
 valor
 descripcion
 ```
+
+## Hojas Que Deben Protegerse
+
+- `PreciosCalculados`: proteger completa.
+- `Catalogo_Publico`: proteger completa porque debe salir de formulas.
+- `Pedidos`: proteger columnas calculadas como `total_calculado` y `fecha_entrega_estimada`.
+- `ChatLogs`: proteger contra edicion manual.
+- `Configuracion`: proteger salvo celdas autorizadas.
+
+## Hoja Que Debe Leer n8n Para Gemini
+
+n8n debe leer `Catalogo_Publico`, no `Insumos`, no `ReglasPrecio` y no `PreciosCalculados`.

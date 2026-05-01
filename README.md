@@ -6,6 +6,38 @@ La V1 usa Meta Cloud API como canal oficial, n8n como orquestador, Gemini Flash 
 
 Evolution API y Redis no forman parte de la V1. Los artefactos anteriores estan en `_archive/`.
 
+## FASE 2: DATOS REALES + GEMINI REAL
+
+La fase 2 prepara el paso desde mock validado hacia catalogo real y Gemini real sin cambiar la arquitectura V1.
+
+Archivos base:
+
+- `data/catalogo_inicial.csv`: catalogo inicial para revisar y luego subir a Google Sheets.
+- `docs/CATALOG_VALIDATION.md`: reglas de revision antes de cargar el catalogo.
+- `docs/GEMINI_REAL_PROMPT.md`: system instruction para Gemini usando solo datos del catalogo.
+- `scripts/validate-catalog.js`: validacion local del CSV.
+
+Reglas de fase 2:
+
+- No inventar precios.
+- No inventar tiempos.
+- No enviar WhatsApp real durante esta preparacion.
+- No tocar Meta real.
+- Mantener `BOT_MODE=mock` y `WHATSAPP_SEND_MODE=mock` para pruebas locales.
+- Si un producto no tiene precio cargado, debe escalar a Francisco.
+
+Validar catalogo:
+
+```powershell
+node scripts/validate-catalog.js
+```
+
+Confirmar que el mock V1 sigue funcionando:
+
+```powershell
+node scripts/test-webhook.js
+```
+
 ## Requisitos
 
 - Docker Desktop instalado y corriendo.
